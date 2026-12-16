@@ -1,0 +1,16 @@
+// Title: Script interpreter connecting to public IP space
+// MITRE: T1059, T1105 (indicative only)
+// Required table: DeviceNetworkEvents
+// Intent: Prioritise script-host network connections excluding RFC1918 private IPv4 ranges.
+// Limitations: IP classification may be unavailable or incomplete; public IP does not imply maliciousness.
+let Lookback = 3d;
+DeviceNetworkEvents
+| where Timestamp >= ago(Lookback)
+| where ActionType == "ConnectionSuccess"
+| where InitiatingProcessFileName in~ ("powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe", "mshta.exe")
+| where isnotempty(RemoteIP)
+| where RemoteIPType =~ "Public"
+| project Timestamp, DeviceName, InitiatingProcessAccountName,
+          InitiatingProcessFileName, InitiatingProcessCommandLine,
+          RemoteIP, RemotePort, RemoteUrl
+| order by Timestamp desc

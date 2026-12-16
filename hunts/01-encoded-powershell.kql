@@ -1,0 +1,15 @@
+// Title: Encoded and obfuscated PowerShell process creation
+// MITRE: T1059.001, T1027 (hypothesis mapping)
+// Required table: DeviceProcessEvents
+// Intent: Surface command-line patterns commonly associated with script concealment.
+// Limitations: Legitimate administrators and automation may match; EDR can truncate commands.
+let Lookback = 7d;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine contains "-enc"
+    or ProcessCommandLine contains "FromBase64String"
+    or ProcessCommandLine contains "EncodedCommand"
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine,
+          InitiatingProcessFileName, InitiatingProcessCommandLine, SHA1
+| order by Timestamp desc

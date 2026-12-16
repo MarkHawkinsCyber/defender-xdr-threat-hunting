@@ -1,0 +1,13 @@
+// Title: Local Windows event log clearing command
+// MITRE: T1070.001
+// Required table: DeviceProcessEvents
+// Intent: Surface wevtutil clear-log and PowerShell Clear-EventLog executions.
+// Limitations: Does not detect all methods of tampering; admin maintenance may match.
+let Lookback = 7d;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where (FileName =~ "wevtutil.exe" and (ProcessCommandLine contains " cl " or ProcessCommandLine contains "clear-log"))
+    or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine contains "Clear-EventLog")
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine,
+          InitiatingProcessFileName
+| order by Timestamp desc

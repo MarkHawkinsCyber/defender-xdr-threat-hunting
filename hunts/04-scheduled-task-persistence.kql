@@ -1,0 +1,13 @@
+// Title: Scheduled task creation via command line
+// MITRE: T1053.005
+// Required table: DeviceProcessEvents
+// Intent: Identify use of schtasks /create or Register-ScheduledTask.
+// Limitations: Does not catch tasks created solely through direct API calls or some GUIs.
+let Lookback = 7d;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where (FileName =~ "schtasks.exe" and ProcessCommandLine contains "/create")
+    or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine contains "Register-ScheduledTask")
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine,
+          InitiatingProcessFileName
+| order by Timestamp desc

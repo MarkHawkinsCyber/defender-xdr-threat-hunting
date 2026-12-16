@@ -1,0 +1,13 @@
+// Title: Office parent spawning script interpreter
+// MITRE: T1204.002 (indicative; confirm initial access mechanism)
+// Required table: DeviceProcessEvents
+// Intent: Identify potentially suspicious Office-to-interpreter parent/child chains.
+// Limitations: Approved Office add-ins and automation can produce matching chains.
+let Lookback = 7d;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where InitiatingProcessFileName in~ ("winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe")
+| where FileName in~ ("powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe")
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName,
+          FileName, ProcessCommandLine, InitiatingProcessCommandLine
+| order by Timestamp desc

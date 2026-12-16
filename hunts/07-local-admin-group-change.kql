@@ -1,0 +1,14 @@
+// Title: Local administrator group changes via built-in commands
+// MITRE: T1098 (account manipulation hypothesis)
+// Required table: DeviceProcessEvents
+// Intent: Identify common commands adding members to local Administrators group.
+// Limitations: Localised group names, renamed groups and API-only activity may be missed.
+let Lookback = 7d;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where (FileName =~ "net.exe" or FileName =~ "net1.exe") and ProcessCommandLine contains "localgroup"
+    or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine contains "Add-LocalGroupMember")
+| where ProcessCommandLine contains "administrators" or ProcessCommandLine contains "Add-LocalGroupMember"
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine,
+          InitiatingProcessFileName
+| order by Timestamp desc

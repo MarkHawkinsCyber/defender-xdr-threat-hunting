@@ -1,0 +1,20 @@
+// Title: RDP logon followed by scripting on same device and account
+// MITRE: T1021.001, T1059 (hypothesis mapping)
+// Required table: DeviceLogonEvents, DeviceProcessEvents
+// Intent: Link successful RDP sign-ins to nearby scripting activity.
+// Limitations: Endpoint event latency and reused accounts can cause imperfect joins.
+let Lookback = 3d;
+let RdpLogons = DeviceLogonEvents
+    | where Timestamp >= ago(Lookback)
+    | where ActionType == "LogonSuccess" and LogonType startswith "Remote interactive"
+    | where isnotempty(AccountSid)
+    | project DeviceId, AccountSid, LogonTime=Timestamp, DeviceName, RemoteIP;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where FileName in~ ("powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe", "cscript.exe")
+| where isnotempty(AccountSid)
+| project DeviceId, AccountSid, ProcessTime=Timestamp, FileName, ProcessCommandLine, AccountName
+| join kind=inner (RdpLogons) on DeviceId, AccountSid
+| where ProcessTime between (LogonTime .. (LogonTime + 15m))
+| project LogonTime, ProcessTime, DeviceName, RemoteIP, AccountName, FileName, ProcessCommandLine
+| order by ProcessTime desc

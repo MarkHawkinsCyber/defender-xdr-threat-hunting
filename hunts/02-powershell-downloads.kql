@@ -1,0 +1,17 @@
+// Title: PowerShell download and remote-content indicators
+// MITRE: T1059.001, T1105 (hypothesis mapping)
+// Required table: DeviceProcessEvents
+// Intent: Find PowerShell command lines referencing common network download helpers.
+// Limitations: Command lines can be absent or truncated; admin tooling can legitimately download.
+let Lookback = 7d;
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine contains "DownloadString"
+    or ProcessCommandLine contains "DownloadFile"
+    or ProcessCommandLine contains "Invoke-WebRequest"
+    or ProcessCommandLine contains "Invoke-RestMethod"
+    or ProcessCommandLine contains "iwr "
+| project Timestamp, DeviceName, AccountName, ProcessCommandLine,
+          InitiatingProcessFileName, InitiatingProcessCommandLine
+| order by Timestamp desc
